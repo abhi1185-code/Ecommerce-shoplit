@@ -1,0 +1,11 @@
+spring:
+  main:
+    web-application-type: none
+
+# The broker is very chatty at INFO; keep only warnings and errors.
+logging:
+  level:
+    kafka: WARN
+    org.apache.kafka: WARN
+    state.change.logger: WARN
+    org.apache.zookeeper: WARN
