@@ -48,7 +48,7 @@ export default function Cart() {
         <ul className="lines">
           {cart.lines.map((l) => (
             <li key={l.skuCode} className="line">
-              <ProductArt name={l.name} size="sm" />
+              <ProductArt name={l.name} imageUrl={l.imageUrl} size="sm" />
               <div className="line-info">
                 <strong>{l.name}</strong>
                 <span className="muted">{money(l.price)} each</span>

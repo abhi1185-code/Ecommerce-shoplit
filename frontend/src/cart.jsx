@@ -11,7 +11,7 @@ function loadCart() {
   }
 }
 
-/** Cart lines are { skuCode, name, price, quantity }. Kept in localStorage so a refresh doesn't empty it. */
+/** Cart lines are { skuCode, name, price, imageUrl, quantity }. Kept in localStorage so a refresh doesn't empty it. */
 export function CartProvider({ children }) {
   const [lines, setLines] = useState(loadCart);
 
@@ -30,7 +30,13 @@ export function CartProvider({ children }) {
         if (existing) {
           return prev.map((l) => (l.skuCode === product.skuCode ? { ...l, quantity: l.quantity + qty } : l));
         }
-        return [...prev, { skuCode: product.skuCode, name: product.name, price: product.price, quantity: qty }];
+        return [...prev, {
+          skuCode: product.skuCode,
+          name: product.name,
+          price: product.price,
+          imageUrl: product.imageUrl,
+          quantity: qty,
+        }];
       });
 
     const setQuantity = (skuCode, quantity) =>

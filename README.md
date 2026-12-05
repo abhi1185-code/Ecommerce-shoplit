@@ -41,7 +41,7 @@ flowchart TB
 |---|---|---|
 | `discovery-server` | 8761 | Eureka registry; services find each other by name, not host:port |
 | `api-gateway` | 8080 | Single entry point; routes `/api/{products,inventory,orders,payments}/**` |
-| `product-service` | 8081 | Product catalogue (CRUD) |
+| `product-service` | 8081 | Product catalogue (CRUD) with categories and photo URLs |
 | `inventory-service` | 8082 | Stock levels; all-or-nothing reserve/release with row locks |
 | `order-service` | 8083 | Places orders: prices from product-service, reserves stock, publishes events |
 | `payment-service` | 8084 | Opens a payment per order (from Kafka), charges via the demo gateway, publishes result |
@@ -154,12 +154,12 @@ ecommerce-microservices/
 │       │   ├── ProductServiceApplication.java
 │       │   ├── controller/ProductController.java        CRUD + GET /sku/{sku}
 │       │   ├── service/ProductService.java
-│       │   ├── model/Product.java                       JPA entity
+│       │   ├── model/Product.java                       JPA entity (category, imageUrl)
 │       │   ├── repository/ProductRepository.java
 │       │   ├── dto/ProductRequest.java, ProductResponse.java
 │       │   ├── exception/ProductNotFoundException.java, DuplicateSkuException.java,
 │       │   │             GlobalExceptionHandler.java
-│       │   └── config/SampleDataLoader.java             Seeds 4 products
+│       │   └── config/SampleDataLoader.java             Seeds 16 products (electronics + apparel)
 │       └── resources/application.yml
 │
 ├── inventory-service/           (:8082)
@@ -216,6 +216,7 @@ ecommerce-microservices/
 │
 └── frontend/                    React storefront (:5173)
     ├── index.html
+    ├── public/products/*.webp              12 apparel product photos
     ├── package.json, package-lock.json
     ├── vite.config.js                       Proxies /api/* to the gateway
     └── src/
@@ -223,10 +224,10 @@ ecommerce-microservices/
         ├── App.jsx                          Header + page routes
         ├── api.js                           fetch wrapper, error handling, INR formatting
         ├── cart.jsx                         Cart state (saved in localStorage)
-        ├── components.jsx                   StatusPill, ProductArt, Alert, Spinner
+        ├── components.jsx                   StatusPill, ProductArt (photo or tile), Alert, Spinner
         ├── styles.css                       Light/dark theme
         └── pages/
-            ├── Shop.jsx                     Product grid with live stock
+            ├── Shop.jsx                     Product grid, category filter, live stock
             ├── Cart.jsx                     Cart + delivery details → place order
             ├── Payment.jsx                  DemoPay checkout page
             ├── OrderDetail.jsx              Confirmation, waits for PAID
@@ -256,7 +257,14 @@ startup to register with Eureka; until then the gateway answers 503.
    (each: `java -jar <module>/target/<module>-0.0.1-SNAPSHOT.jar`)
 4. `cd frontend && npm run dev`
 
-Seed data: four products. `AIRPODS-PRO` starts with 0 stock, so you can see the out-of-stock path.
+Seed data: 16 products in four categories (Electronics, Men's Wear, Women's Wear, Footwear).
+Apparel items have real product photos; the shop has category filter buttons.
+`AIRPODS-PRO` and `SHOES-GOLDEN` start with 0 stock and `GOWN-BLACK` with 2, so you can see the
+out-of-stock and low-stock states.
+
+Product photos are from the [DummyJSON](https://dummyjson.com) demo catalogue and are stored in
+`frontend/public/products/`. To add a product with a photo, put the image there and set
+`imageUrl: "/products/<file>"` (any full https URL works too).
 
 Run the tests: `mvn test`
 

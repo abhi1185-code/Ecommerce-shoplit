@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 const STATUS_LABEL = {
   PENDING_PAYMENT: 'Awaiting payment',
   PAID: 'Paid',
@@ -8,8 +10,16 @@ export function StatusPill({ status }) {
   return <span className={`pill pill-${status?.toLowerCase()}`}>{STATUS_LABEL[status] ?? status}</span>;
 }
 
-/** Coloured tile with the product's initials, standing in for a product photo. */
-export function ProductArt({ name, size = 'lg' }) {
+/** Product photo when there is one; otherwise (or if it fails to load) a coloured tile with initials. */
+export function ProductArt({ name, imageUrl, size = 'lg' }) {
+  const [broken, setBroken] = useState(false);
+  if (imageUrl && !broken) {
+    return (
+      <div className={`art art-${size} art-photo`}>
+        <img src={imageUrl} alt={name} loading="lazy" onError={() => setBroken(true)} />
+      </div>
+    );
+  }
   const initials = name
     .split(/\s+/)
     .map((w) => w[0])
