@@ -27,7 +27,8 @@ public class ProductService {
             throw new DuplicateSkuException(request.skuCode());
         }
         Product saved = repository.save(new Product(
-                request.skuCode(), request.name(), request.description(), request.price()));
+                request.skuCode(), request.name(), request.description(), request.price(),
+                request.categoryOrDefault(), request.imageUrl()));
         return ProductResponse.from(saved);
     }
 
@@ -51,7 +52,8 @@ public class ProductService {
     public ProductResponse update(Long id, ProductRequest request) {
         Product product = repository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException("No product with id " + id));
-        product.update(request.name(), request.description(), request.price());
+        product.update(request.name(), request.description(), request.price(),
+                request.categoryOrDefault(), request.imageUrl());
         return ProductResponse.from(product);
     }
 

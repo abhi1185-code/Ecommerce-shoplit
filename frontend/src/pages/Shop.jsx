@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, money } from '../api.js';
 import { useCart } from '../cart.jsx';
 import { Alert, ProductArt, Spinner } from '../components.jsx';
+
+const ALL = 'All';
 
 export default function Shop() {
   const [products, setProducts] = useState(null);
   const [stock, setStock] = useState({});
   const [error, setError] = useState('');
   const [justAdded, setJustAdded] = useState('');
+  const [params, setParams] = useSearchParams();
+  const category = params.get('category') ?? ALL;
   const cart = useCart();
 
   useEffect(() => {
@@ -19,6 +24,21 @@ export default function Shop() {
       })
       .catch((e) => setError(e.message));
   }, []);
+
+  // Category buttons come from the data, so a new category in product-service shows up automatically.
+  const categories = useMemo(() => {
+    if (!products) return [];
+    const counts = new Map();
+    for (const p of products) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+    return [[ALL, products.length], ...counts];
+  }, [products]);
+
+  const visible = useMemo(
+    () => (products ?? []).filter((p) => category === ALL || p.category === category),
+    [products, category],
+  );
+
+  const chooseCategory = (c) => setParams(c === ALL ? {} : { category: c }, { replace: true });
 
   const add = (product) => {
     cart.add(product);
@@ -32,19 +52,36 @@ export default function Shop() {
   return (
     <>
       <section className="hero">
-        <h1>Today's picks</h1>
+        <h1>{category === ALL ? "Today's picks" : category}</h1>
         <p>Pick something, check out, and pay with a test card on the demo payment gateway.</p>
       </section>
 
+      <div className="chips" role="tablist" aria-label="Categories">
+        {categories.map(([name, count]) => (
+          <button
+            key={name}
+            role="tab"
+            aria-selected={category === name}
+            className={`chip ${category === name ? 'chip-active' : ''}`}
+            onClick={() => chooseCategory(name)}
+          >
+            {name} <span className="chip-count">{count}</span>
+          </button>
+        ))}
+      </div>
+
+      {visible.length === 0 && <p className="muted">No products in this category.</p>}
+
       <div className="grid">
-        {products.map((p) => {
+        {visible.map((p) => {
           const available = stock[p.skuCode] ?? 0;
           const inCart = cart.quantityOf(p.skuCode);
           const canAdd = inCart < available;
           return (
             <article key={p.id} className="card product">
-              <ProductArt name={p.name} />
+              <ProductArt name={p.name} imageUrl={p.imageUrl} />
               <div className="product-body">
+                <span className="category-tag">{p.category}</span>
                 <h3>{p.name}</h3>
                 <p className="muted">{p.description}</p>
                 <div className="product-foot">
